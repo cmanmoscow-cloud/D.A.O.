@@ -1,0 +1,957 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>D.A.O. — Архитектура автономии</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{font-family:'Inter',sans-serif;background:#0E1114;color:#F2F0EA;margin:0;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+
+  .splash{
+    position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(180deg,rgba(14,20,26,.72) 0%,rgba(8,13,18,.94) 100%),
+      url('https://images.unsplash.com/photo-1505118380757-91f5f5632de0?q=80&w=2000&auto=format&fit=crop') center/cover no-repeat;
+    transition:transform 1s cubic-bezier(0.77,0,0.175,1);will-change:transform;
+  }
+  .splash-inner{transition:transform 1s cubic-bezier(0.77,0,0.175,1),opacity .6s ease}
+  .splash.slide-left{transform:translateX(-100%)}
+  .splash.slide-left .splash-inner{transform:translateX(-25%);opacity:.2}
+
+  .eyebrow{font-size:11px;letter-spacing:.22em;text-transform:uppercase;color:#5EC8C6;font-weight:600}
+  .h-display{font-size:clamp(2.6rem,6vw,4.8rem);line-height:1.02;letter-spacing:-.02em;font-weight:500}
+  .h-section{font-size:clamp(2rem,4vw,3.2rem);line-height:1.08;letter-spacing:-.015em;font-weight:500}
+  .h-card{font-size:clamp(1.3rem,2vw,1.75rem);line-height:1.15;font-weight:500}
+  .body-muted{color:rgba(242,240,234,.62)}
+  .dark-section .body-muted{color:rgba(14,17,20,.62)}
+
+  input[type=range].editorial{-webkit-appearance:none;width:100%;background:transparent;height:24px}
+  input[type=range].editorial::-webkit-slider-runnable-track{height:1px;background:rgba(242,240,234,.28)}
+  input[type=range].editorial::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:18px;border-radius:50%;background:#5EC8C6;margin-top:-9px;cursor:pointer}
+  .dark-section input[type=range].editorial::-webkit-slider-runnable-track{background:rgba(14,17,20,.25)}
+
+  .reveal{opacity:0;transform:translateY(24px);transition:opacity .9s ease,transform .9s cubic-bezier(.2,.7,.2,1)}
+  .reveal.in{opacity:1;transform:none}
+
+  .dao-neon{
+    background:radial-gradient(circle at 50% 42%,#0c4a63 0%,#052c3d 62%,#02161f 100%);
+    box-shadow:0 0 14px rgba(51,230,255,.45),inset 0 0 10px rgba(51,230,255,.22);
+    border:1px solid rgba(120,238,255,.55);
+  }
+  .dao-svg-glow{filter:drop-shadow(0 0 2px #57ebff) drop-shadow(0 0 6px rgba(0,206,255,.7))}
+
+  #cookie-banner{
+    position:fixed;top:5.5rem;right:1rem;z-index:80;width:268px;max-width:calc(100vw - 2rem);
+    background:rgba(14,17,20,.92);border:1px solid rgba(94,200,198,.35);border-radius:12px;
+    padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.45);backdrop-filter:blur(10px);
+    color:#DDEBE8;font-size:11px;line-height:1.5;opacity:0;transform:translateY(-8px);pointer-events:none;
+    transition:opacity .45s ease,transform .45s ease;
+  }
+  #cookie-banner.show{opacity:1;transform:none;pointer-events:auto}
+  #cookie-banner.hide{opacity:0;transform:translateY(-8px);pointer-events:none}
+</style>
+</head>
+<body>
+
+<!-- ЗАСТАВКА -->
+<div id="splash" class="splash">
+  <div class="splash-inner text-center px-4 select-none">
+    <div class="flex items-center justify-center gap-5 md:gap-7">
+      <svg class="w-16 h-20 md:w-24 md:h-28 text-white" viewBox="0 0 96 100" fill="none">
+        <rect x="10" y="38" width="22" height="52" fill="currentColor"/>
+        <rect x="32" y="24" width="26" height="66" fill="currentColor"/>
+        <rect x="39" y="14" width="12" height="10" fill="currentColor"/>
+        <rect x="44" y="4" width="2" height="10" fill="currentColor"/>
+        <rect x="58" y="46" width="20" height="44" fill="currentColor"/>
+        <rect x="4" y="90" width="80" height="4" fill="currentColor"/>
+        <g fill="#0b2533">
+          <rect x="14" y="44" width="4" height="4"/><rect x="22" y="44" width="4" height="4"/>
+          <rect x="14" y="52" width="4" height="4"/><rect x="22" y="52" width="4" height="4"/>
+          <rect x="14" y="60" width="4" height="4"/><rect x="22" y="60" width="4" height="4"/>
+          <rect x="14" y="68" width="4" height="4"/><rect x="22" y="68" width="4" height="4"/>
+          <rect x="14" y="76" width="4" height="4"/><rect x="22" y="76" width="4" height="4"/>
+          <rect x="37" y="20" width="4" height="4"/><rect x="47" y="20" width="4" height="4"/>
+          <rect x="37" y="29" width="4" height="4"/><rect x="47" y="29" width="4" height="4"/>
+          <rect x="37" y="37" width="4" height="4"/><rect x="47" y="37" width="4" height="4"/>
+          <rect x="37" y="45" width="4" height="4"/><rect x="47" y="45" width="4" height="4"/>
+          <rect x="37" y="53" width="4" height="4"/><rect x="47" y="53" width="4" height="4"/>
+          <rect x="37" y="61" width="4" height="4"/><rect x="47" y="61" width="4" height="4"/>
+          <rect x="37" y="69" width="4" height="4"/><rect x="47" y="69" width="4" height="4"/>
+          <rect x="37" y="77" width="4" height="4"/><rect x="47" y="77" width="4" height="4"/>
+          <rect x="63" y="52" width="4" height="4"/><rect x="70" y="52" width="4" height="4"/>
+          <rect x="63" y="60" width="4" height="4"/><rect x="70" y="60" width="4" height="4"/>
+          <rect x="63" y="68" width="4" height="4"/><rect x="70" y="68" width="4" height="4"/>
+          <rect x="63" y="76" width="4" height="4"/><rect x="70" y="76" width="4" height="4"/>
+        </g>
+      </svg>
+      <span class="text-6xl md:text-8xl font-semibold tracking-tight text-white leading-none">DAO</span>
+    </div>
+    <div class="text-xs md:text-base text-white/80 tracking-wide mt-3 font-light">
+      Development · Architectura · Operator
+    </div>
+  </div>
+</div>
+
+<!-- ШАПКА -->
+<header id="header" class="fixed top-0 left-0 w-full z-40 transition-all duration-500">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10 h-20 flex justify-between items-center">
+    <a href="#top" class="text-sm font-semibold tracking-[.3em] text-white">D.A.O.</a>
+    <nav class="hidden md:flex gap-7 text-[12px] tracking-[.14em] uppercase text-white/70">
+      <a href="#situation" class="hover:text-white transition">Ситуация</a>
+      <a href="#need" class="hover:text-white transition">Потребность</a>
+      <a href="#zhsk" class="hover:text-white transition">Дом</a>
+      <a href="#operator" class="hover:text-white transition">Оператор</a>
+      <a href="#math" class="hover:text-white transition">Математика</a>
+      <a href="#b2b" class="hover:text-white transition">Отели</a>
+    </nav>
+    <div class="flex items-center gap-3">
+      <button type="button" onclick="toggleChat()" class="hidden sm:inline-block border border-[#33e6ff]/40 text-[#9aefff] hover:bg-[#5EC8C6] hover:text-black text-[11px] tracking-[.16em] uppercase px-4 py-2 rounded-full transition">DAO Chat</button>
+      <a href="#register" class="border border-white/25 hover:border-[#5EC8C6] hover:text-[#5EC8C6] text-white text-[11px] tracking-[.18em] uppercase px-5 py-2.5 rounded-full transition">
+        Запросить смету
+      </a>
+    </div>
+  </div>
+</header>
+
+<!-- HERO -->
+<section id="top" class="relative min-h-screen flex items-end overflow-hidden">
+  <img src="https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2400&auto=format&fit=crop"
+       alt="Современный дом D.A.O." class="absolute inset-0 w-full h-full object-cover">
+  <div class="absolute inset-0 bg-gradient-to-t from-[#0E1114] via-[#0E1114]/50 to-[#0E1114]/20"></div>
+
+  <div class="relative z-10 max-w-[1400px] mx-auto px-6 md:px-10 pb-16 md:pb-24 w-full">
+    <div class="eyebrow mb-5 reveal">Девелопмент автономных объединений · Только ИЖС</div>
+    <h1 class="h-display text-white max-w-4xl reveal">
+      Перестаньте платить<br>банку за воздух
+    </h1>
+    <p class="mt-7 max-w-xl text-white/75 text-base md:text-lg font-light leading-relaxed reveal">
+      Дома на 4–8 семей через ЖСК. Модульные, каркасные дома и реконструкция недостроев на землях ИЖС.
+    </p>
+    <div class="mt-10 flex flex-wrap items-center gap-6 reveal">
+      <a href="#situation" class="bg-[#5EC8C6] hover:bg-[#48b3b1] text-[#0E1114] text-[12px] tracking-[.16em] uppercase font-semibold px-7 py-4 rounded-full transition">
+        Разобраться
+      </a>
+      <a href="#math" class="text-white/85 hover:text-white text-[12px] tracking-[.16em] uppercase border-b border-white/30 pb-1 transition">
+        Посчитать выгоду
+      </a>
+    </div>
+  </div>
+</section>
+
+<!-- СЛАЙДЕР -->
+<section class="py-20 md:py-28 bg-[#0E1114]">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10">
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-10 reveal">
+      <div>
+        <div class="eyebrow mb-3">До / После</div>
+        <h2 class="h-section max-w-2xl">Из недостроя — в резиденцию</h2>
+      </div>
+      <p class="body-muted text-sm max-w-sm font-light">Потяните ползунок или загрузите свои фото ДО и ПОСЛЕ. Реальный объект и визуализация реконструкции.</p>
+    </div>
+
+    <div id="slider-box" class="relative w-full aspect-[16/9] overflow-hidden select-none reveal">
+      <img id="after-img" alt="После" src="after.jpg"
+           onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?q=80&w=2000&auto=format&fit=crop'"
+           class="absolute inset-0 w-full h-full object-cover">
+      <div id="before-layer" class="absolute inset-0 w-full h-full" style="clip-path:inset(0 50% 0 0)">
+        <img id="before-img" alt="До" src="before.jpg"
+             onerror="this.onerror=null;this.src='https://images.unsplash.com/photo-1518780664697-55e3ad937233?q=80&w=2000&auto=format&fit=crop'"
+             class="w-full h-full object-cover">
+      </div>
+      <span class="absolute top-4 left-4 text-[10px] tracking-[.2em] uppercase text-white/85 bg-black/45 px-3 py-1.5 backdrop-blur-sm">До</span>
+      <span class="absolute top-4 right-4 text-[10px] tracking-[.2em] uppercase text-[#5EC8C6] bg-black/45 px-3 py-1.5 backdrop-blur-sm">После</span>
+      <div id="slider-line" class="absolute top-0 bottom-0 w-px bg-white/80 pointer-events-none" style="left:50%">
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-[#5EC8C6] text-[#0E1114] flex items-center justify-center text-[10px] font-bold">◄►</div>
+      </div>
+      <input type="range" id="slider-input" min="0" max="100" value="50" class="absolute inset-0 w-full h-full opacity-0 cursor-ew-resize" style="z-index:10">
+    </div>
+
+    <input type="file" id="fileBefore" accept="image/*" class="hidden" onchange="loadImg(event,'before')">
+    <input type="file" id="fileAfter" accept="image/*" class="hidden" onchange="loadImg(event,'after')">
+    <div class="mt-3 flex justify-center gap-5 text-[11px] text-white/50">
+      <button type="button" onclick="fileBefore.click()" class="hover:text-[#5EC8C6] underline">Загрузить фото ДО</button>
+      <button type="button" onclick="fileAfter.click()" class="hover:text-[#5EC8C6] underline">Загрузить фото ПОСЛЕ</button>
+    </div>
+  </div>
+</section>
+
+<!-- ДИАГНОСТИЧЕСКАЯ ЛЕНТА: ЦЕПОЧКА МЫСЛЕЙ КЛИЕНТА -->
+<section class="bg-[#0E1114] border-t border-white/10 py-14 px-6 md:px-10">
+  <div class="max-w-[1400px] mx-auto grid md:grid-cols-4 gap-8">
+    <div class="border-t border-white/15 pt-4 reveal">
+      <div class="text-[#5EC8C6] text-[11px] tracking-[.2em] uppercase mb-2">01 · Это про вас?</div>
+      <p class="text-white/65 text-sm font-light">Вы считали ипотеку: 147 244 ₽/мес и 37,7 млн ₽ за 67 м².</p>
+    </div>
+    <div class="border-t border-white/15 pt-4 reveal">
+      <div class="text-[#5EC8C6] text-[11px] tracking-[.2em] uppercase mb-2">02 · Что вам нужно?</div>
+      <p class="text-white/65 text-sm font-light">Не «клетка» в 18 этажах, а свой вход, 4–8 семей и без долгов.</p>
+    </div>
+    <div class="border-t border-white/15 pt-4 reveal">
+      <div class="text-[#5EC8C6] text-[11px] tracking-[.2em] uppercase mb-2">03 · Каким должен быть дом?</div>
+      <p class="text-white/65 text-sm font-light">Капитальный, на ИЖС, с панорамными окнами и отдельными счётчиками.</p>
+    </div>
+    <div class="border-t border-white/15 pt-4 reveal">
+      <div class="text-[#5EC8C6] text-[11px] tracking-[.2em] uppercase mb-2">04 · Кто это сделает?</div>
+      <p class="text-white/65 text-sm font-light">Не застройщик и не бригада, а архитектурный оператор D.A.O.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 01 СИТУАЦИЯ -->
+<section id="situation" class="scroll-mt-20 dark-section bg-[#F2F0EA] text-[#0E1114] py-24 md:py-36">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10 grid md:grid-cols-12 gap-12 items-start">
+    <div class="md:col-span-4 reveal">
+      <div class="eyebrow mb-4">01 / Это про вас</div>
+      <h2 class="h-section">Вы уже считали ипотеку — и поняли, что это не решение?</h2>
+    </div>
+    <div class="md:col-span-8 reveal">
+      <div class="text-[clamp(3rem,8vw,6.5rem)] leading-none font-light tracking-tight text-[#0E1114]">
+        147 244 ₽ <span class="text-[.32em] align-top tracking-normal text-[#0E1114]/50">в месяц</span>
+      </div>
+      <p class="mt-4 text-sm text-[#0E1114]/65 max-w-2xl font-light">
+        Столько нужно платить по ипотеке за квартиру 67 м² в Краснодаре (178 000 ₽/м², 18% на 20 лет). Банк одобрит такой платёж только при доходе <b>от 294 500 ₽/мес</b>.
+      </p>
+
+      <div class="mt-8 grid md:grid-cols-2 gap-8 text-[15px] leading-relaxed">
+        <p class="text-[#0E1114]/75 font-light">
+          При доходе <b>50 000–70 000 ₽</b> банк разрешит платёж максимум <b>25 000–35 000 ₽/мес</b> (ПДН 50–60%). Этого хватит на кредит всего <b>1,7–2,3 млн ₽</b> — в Краснодаре на новостройку 67 м² этого не хватит.
+        </p>
+        <p class="text-[#0E1114]/75 font-light">
+          Льготные 2–6% — только для семей, IT и бюджетников, и там свои лимиты. Акции застройщиков — маркетинг: запас уже в цене метра, а через 3–6 месяцев всё равно банк.
+        </p>
+      </div>
+
+      <div class="mt-10 pt-6 border-t border-[#0E1114]/15 text-lg font-medium max-w-2xl">
+        В ЖСК D.A.O. 67 м² стоят <b>4 187 500 ₽</b> — без банковских процентов и ПСК. Пай вносится напрямую или банковским кредитом.
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 02 ПОТРЕБНОСТЬ -->
+<section id="need" class="scroll-mt-20 py-24 md:py-36 bg-[#0E1114]">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10">
+    <div class="eyebrow mb-4 reveal">02 / Что вам нужно на самом деле</div>
+    <h2 class="h-section max-w-3xl mb-16 reveal">Вам не нужны 67 м² бетона. Нужен другой результат.</h2>
+
+    <div class="grid md:grid-cols-4 gap-px bg-white/10 border-t border-white/10">
+      <div class="bg-[#0E1114] pt-8 pr-6 reveal">
+        <div class="text-[#5EC8C6] text-xs tracking-[.2em] uppercase mb-4">Без долгов</div>
+        <p class="body-muted text-sm font-light leading-relaxed">Платите за материалы и работу, а не за 20 лет процентов и ПСК до 25%.</p>
+      </div>
+      <div class="bg-[#0E1114] pt-8 pr-6 reveal">
+        <div class="text-[#5EC8C6] text-xs tracking-[.2em] uppercase mb-4">Свой порог</div>
+        <p class="body-muted text-sm font-light leading-relaxed">Отдельный вход с улицы, парковка, палисадник.</p>
+      </div>
+      <div class="bg-[#0E1114] pt-8 pr-6 reveal">
+        <div class="text-[#5EC8C6] text-xs tracking-[.2em] uppercase mb-4">Круг по выбору</div>
+        <p class="body-muted text-sm font-light leading-relaxed">Всего 4–8 семей за забором. Вы знаете соседей по именам.</p>
+      </div>
+      <div class="bg-[#0E1114] pt-8 pr-6 reveal">
+        <div class="text-[#5EC8C6] text-xs tracking-[.2em] uppercase mb-4">Реальный актив</div>
+        <p class="body-muted text-sm font-light leading-relaxed">Дом блокированной застройки со статусом в Росреестре.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 03 ДОМ / ЖСК -->
+<section id="zhsk" class="scroll-mt-20 py-24 md:py-36 bg-[#0E1114] border-t border-white/10">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10">
+    <div class="reveal mb-10">
+      <div class="eyebrow mb-4">03 / Каким должен быть дом</div>
+      <h2 class="h-section max-w-2xl mb-6">Каким должен быть ваш дом</h2>
+      <p class="body-muted max-w-3xl text-sm md:text-base font-light">
+        Свой вход с улицы. Всего 4–8 семей. Капитальный фундамент. Земля ИЖС. Панорамные окна. Отдельные счётчики. Статус ДБЗ в Росреестре. И цена — 62 500 ₽/м², а не 178 000 ₽/м² с ипотекой.
+      </p>
+    </div>
+
+    <div class="reveal mb-8">
+      <div class="text-[11px] tracking-[.2em] uppercase text-white/40">Три формата, которые это дают</div>
+    </div>
+
+    <div class="relative overflow-hidden group reveal">
+      <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?q=80&w=2000&auto=format&fit=crop"
+           alt="Реконструкция" class="w-full h-[62vh] object-cover group-hover:scale-[1.02] transition duration-700">
+      <div class="absolute inset-0 bg-gradient-to-t from-[#0E1114]/90 via-transparent to-transparent"></div>
+      <div class="absolute bottom-0 left-0 p-8 md:p-12">
+        <div class="text-[10px] tracking-[.22em] uppercase text-[#5EC8C6] mb-3">Формат 01</div>
+        <h3 class="h-card text-white mb-2">Реконструкция недостроя</h3>
+        <p class="text-white/70 text-sm max-w-md font-light">Мы сами находим объекты на ИЖС с капитальным фундаментом и превращаем их в премиальные резиденции на 4–8 семей.</p>
+      </div>
+    </div>
+
+    <div class="grid md:grid-cols-2 gap-8 mt-8">
+      <div class="relative overflow-hidden group reveal">
+        <img src="https://images.unsplash.com/photo-1600566753190-17f0baa2a6c3?q=80&w=1600&auto=format&fit=crop"
+             alt="Модульные" class="w-full h-[44vh] object-cover group-hover:scale-[1.02] transition duration-700">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0E1114]/90 via-transparent to-transparent"></div>
+        <div class="absolute bottom-0 left-0 p-8">
+          <div class="text-[10px] tracking-[.22em] uppercase text-[#5EC8C6] mb-2">Формат 02</div>
+          <h3 class="h-card text-white mb-1">Модульные дома</h3>
+          <p class="text-white/70 text-sm max-w-sm font-light">Заводское качество, монтаж за 3 дня на капитальном фундаменте, статус ДБЗ.</p>
+        </div>
+      </div>
+      <div class="relative overflow-hidden group reveal">
+        <img src="https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?q=80&w=1600&auto=format&fit=crop"
+             alt="Каркасные" class="w-full h-[44vh] object-cover group-hover:scale-[1.02] transition duration-700">
+        <div class="absolute inset-0 bg-gradient-to-t from-[#0E1114]/90 via-transparent to-transparent"></div>
+        <div class="absolute bottom-0 left-0 p-8">
+          <div class="text-[10px] tracking-[.22em] uppercase text-[#5EC8C6] mb-2">Формат 03</div>
+          <h3 class="h-card text-white mb-1">Каркасные дома</h3>
+          <p class="text-white/70 text-sm max-w-sm font-light">Быстровозводимые и энергоэффективные решения для ИЖС без банковских процентов.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 04 ОПЕРАТОР -->
+<section id="operator" class="scroll-mt-20 dark-section bg-[#F2F0EA] text-[#0E1114] py-24 md:py-36">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10">
+    <div class="eyebrow mb-4 reveal">04 / Какая компания вам нужна</div>
+    <h2 class="h-section max-w-2xl mb-8 reveal">Застройщик? Частная бригада? Нет — оператор</h2>
+    <p class="text-[#0E1114]/70 max-w-3xl text-sm md:text-base font-light mb-16 reveal">
+      Застройщик продаст вам метры с наценкой. Частная бригада — без гарантий и статуса. Вам нужен тот, кто возьмёт на себя поиск объекта, проект, стройку, смету и Росреестр. Это архитектурный оператор.
+    </p>
+
+    <div class="grid md:grid-cols-3 gap-10">
+      <div class="border-t border-[#0E1114]/20 pt-7 reveal">
+        <div class="text-[11px] tracking-[.2em] uppercase text-[#0E1114]/45 mb-3">Вариант 1</div>
+        <h3 class="h-card mb-3">Застройщик</h3>
+        <p class="text-[#0E1114]/70 text-sm font-light leading-relaxed">Наценки за рекламу, офисы и проценты банку. Клетка в 18 этажах и соседи за стеной.</p>
+      </div>
+      <div class="border-t border-[#0E1114]/20 pt-7 reveal">
+        <div class="text-[11px] tracking-[.2em] uppercase text-[#0E1114]/45 mb-3">Вариант 2</div>
+        <h3 class="h-card mb-3">Частная бригада</h3>
+        <p class="text-[#0E1114]/70 text-sm font-light leading-relaxed">Без проекта, юридической чистоты и статуса ДБЗ. Все риски остаются на вас.</p>
+      </div>
+      <div class="border-t-2 border-[#2b8b89] pt-7 reveal">
+        <div class="text-[11px] tracking-[.2em] uppercase text-[#2b8b89] mb-3">Вариант 3 · D.A.O.</div>
+        <h3 class="h-card mb-3">Архитектурный оператор</h3>
+        <p class="text-[#0E1114]/80 text-sm font-light leading-relaxed">Поиск объекта на ИЖС, проект, стройка, прозрачная смета и регистрация в Росреестре.</p>
+      </div>
+    </div>
+
+    <div class="mt-14 pt-6 border-t border-[#0E1114]/15 max-w-3xl reveal">
+      <div class="text-[11px] tracking-[.2em] uppercase text-[#0E1114]/45 mb-2">Кому не подходит</div>
+      <p class="text-[#0E1114]/75 text-sm font-light leading-relaxed">
+        Работаем строго на землях ИЖС (СНТ не берём). Не для тех, кто хочет ремонт «завтра» без контроля сметы.
+      </p>
+    </div>
+  </div>
+</section>
+
+<!-- 05 МАТЕМАТИКА -->
+<section id="math" class="scroll-mt-20 py-24 md:py-36 bg-[#12161A] border-t border-white/10">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10">
+    <div class="eyebrow mb-4 reveal">05 / Докажите цифрами · Доход 50–70 тыс. ₽</div>
+    <h2 class="h-section mb-5 reveal">Что реально потянуть</h2>
+    <p class="body-muted text-sm max-w-3xl mb-12 font-light reveal">
+      Цена в ЖСК D.A.O. — <b>62 500 ₽/м²</b> (67 м² = 4 187 500 ₽). Пай вносится напрямую или банковским кредитом — внутренней рассрочки у ЖСК нет. Ипотека на новостройку 178 000 ₽/м² под 18% на 20 лет даёт платёж 147 244 ₽ и итог 37,7 млн ₽.
+    </p>
+
+    <div class="flex flex-wrap gap-8 text-[11px] tracking-[.16em] uppercase mb-12 reveal">
+      <button type="button" id="tab-zhsk" onclick="switchMode('zhsk')" class="text-[#5EC8C6] border-b border-[#5EC8C6] pb-1">ЖСК D.A.O. vs Ипотека</button>
+      <button type="button" id="tab-case" onclick="switchMode('case')" class="text-white/45 hover:text-white/80 pb-1 transition">Кейс 6,95 млн ₽</button>
+    </div>
+
+    <!-- РЕЖИМ 1 -->
+    <div id="mode-zhsk" class="grid md:grid-cols-12 gap-12 items-start">
+      <div class="md:col-span-5 reveal">
+        <div class="text-[11px] tracking-[.2em] uppercase text-white/40 mb-4">Площадь квартиры / блока</div>
+        <input type="range" id="area-calc" min="40" max="100" value="67" class="editorial mb-8">
+        <div class="text-[clamp(4rem,10vw,7rem)] leading-none font-light text-white">
+          <span id="area-display">67</span><span class="text-[.3em] text-white/40 align-top ml-1">м²</span>
+        </div>
+
+        <div class="mt-8 pt-5 border-t border-white/15 space-y-3 text-sm">
+          <div class="flex justify-between items-baseline">
+            <span class="text-xs tracking-[.18em] uppercase text-white/45">Цена в ЖСК D.A.O.</span>
+            <span id="jksh-total" class="text-2xl font-medium text-[#5EC8C6]">4 187 500 ₽</span>
+          </div>
+          <div class="flex justify-between items-baseline">
+            <span class="text-white/45 font-light">Оплата пая</span>
+            <span class="text-base text-white/80">Напрямую или через банк</span>
+          </div>
+          <div class="flex justify-between items-baseline">
+            <span class="text-white/45 font-light">Если кредит банка на пай (18%, 20 лет)</span>
+            <span id="jksh-bank-monthly" class="text-base text-white/80">64 627 ₽/мес</span>
+          </div>
+          <div class="flex justify-between items-baseline">
+            <span class="text-white/45 font-light">Доход для одобрения (ПДН 50%)</span>
+            <span id="jksh-bank-income" class="text-base text-white/80">≈ 129 300 ₽/мес</span>
+          </div>
+        </div>
+
+        <p class="text-xs text-white/40 mt-4 leading-relaxed">
+          При доходе 50–70 тыс. ₽ банк одобрит кредит на пай до ≈ 2,3–2,8 млн ₽ (блок 40–45 м²) или потребуется созаёмщик. Пай можно внести напрямую — без банка и процентов.
+        </p>
+      </div>
+
+      <div class="md:col-span-7 reveal">
+        <div class="text-[10px] tracking-[.2em] uppercase text-white/40 mb-2">Что даст банк при доходе 50–70 тыс. ₽ (ПДН 50–60%)</div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Максимальный платёж</div>
+            <div class="text-[11px] text-white/40">50–60% от дохода</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-white/80">25 000–42 000 ₽/мес</div>
+        </div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Максимальный кредит</div>
+            <div class="text-[11px] text-white/40">18% годовых, 20 лет</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-white/80">≈ 1,7–2,8 млн ₽</div>
+        </div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Ипотека на 67 м² (178 000 ₽/м²)</div>
+            <div class="text-[11px] text-white/40">18% годовых, 20 лет</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-[#e07a7a] font-medium">37 723 824 ₽</div>
+        </div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Платёж по этой ипотеке</div>
+            <div class="text-[11px] text-white/40">18%, 20 лет</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-[#e07a7a] font-medium">147 244 ₽/мес</div>
+        </div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Требуемый доход</div>
+            <div class="text-[11px] text-white/40">при ПДН 50%</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-white/80">≈ 294 500 ₽/мес</div>
+        </div>
+
+        <div class="border-t border-white/15 py-3 grid grid-cols-12 gap-2 items-baseline">
+          <div class="col-span-5">
+            <div class="text-white text-sm font-medium">Кредит банка на пай ЖСК (67 м²)</div>
+            <div class="text-[11px] text-white/40">4 187 500 ₽ под 18% на 20 лет</div>
+          </div>
+          <div class="col-span-7 text-right text-sm text-[#5EC8C6] font-medium">64 627 ₽/мес</div>
+        </div>
+
+        <div class="border-t-2 border-[#5EC8C6] pt-5 mt-2 flex justify-between items-end">
+          <span class="text-[11px] tracking-[.2em] uppercase text-[#5EC8C6]">Ваша экономия</span>
+          <span class="text-[clamp(2rem,4vw,3.1rem)] leading-none font-light text-[#5EC8C6]" id="savings-total">33 536 324 ₽</span>
+        </div>
+        <div class="text-xs text-white/40 mt-2 text-right" id="savings-percent">В 9,0 раза дешевле ипотеки</div>
+      </div>
+    </div>
+
+    <!-- РЕЖИМ 2: КЕЙС 6,95 МЛН -->
+    <div id="mode-case" class="hidden">
+      <div class="mb-8 reveal">
+        <div class="text-[11px] tracking-[.2em] uppercase text-[#5EC8C6] mb-2">Реальный объект · пос. Индустриальный, Краснодар</div>
+        <h3 class="h-section">2-этажная коробка 326,7 м² + 8 соток ИЖС за 6 950 000 ₽</h3>
+        <p class="body-muted text-sm max-w-2xl mt-3 font-light">
+          Кирпич, 2022 г., 2 этажа, вода центральная, септик, газ по границе. Делим на 4 блока по 67 м² (268 м² жилья + 58,7 м² техзоны).
+        </p>
+      </div>
+
+      <div class="grid md:grid-cols-12 gap-12 items-start">
+        <div class="md:col-span-5 reveal">
+          <div class="text-[11px] tracking-[.2em] uppercase text-white/40 mb-4">Смета реконструкции</div>
+          <input type="range" id="recon-calc" min="8.8" max="12.0" step="0.1" value="9.8" class="editorial mb-6">
+          <div class="text-[clamp(2.5rem,6vw,4.5rem)] leading-none font-light text-[#5EC8C6]" id="recon-display">9,8 млн ₽</div>
+          <p class="text-xs text-white/40 mt-4 leading-relaxed">
+            Диапазон сметы: 8,8–12,0 млн ₽. Вход в объект — 6,95 млн ₽. Бюджет проекта: <b id="case-budget" class="text-white/70">16 750 000 ₽</b>.
+          </p>
+        </div>
+
+        <div class="md:col-span-7 reveal">
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Покупка (коробка + 8 соток ИЖС)</span>
+            <span class="text-base">6 950 000 ₽</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Реконструкция</span>
+            <span class="text-base" id="recon-value">9 800 000 ₽</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Цена дома в ЖСК D.A.O. (4 семьи)</span>
+            <span class="text-2xl font-medium text-[#5EC8C6]" id="case-total">16 750 000 ₽</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">На одну семью (блок 67 м²)</span>
+            <span class="text-2xl font-medium text-[#5EC8C6]" id="per-family">4 187 500 ₽</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Цена за м² для семьи</span>
+            <span class="text-base text-white/80" id="family-per-m2">62 500 ₽/м²</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Оплата пая</span>
+            <span class="text-base text-white/80">Напрямую или через банк</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Банковский кредит на пай (18%, 20 лет)</span>
+            <span class="text-lg text-white/80" id="family-bank-monthly">64 627 ₽/мес</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Требуемый доход (ПДН 50%)</span>
+            <span class="text-lg text-white/80" id="family-bank-income">≈ 129 300 ₽/мес</span>
+          </div>
+          <div class="border-t border-white/15 py-3.5 flex justify-between items-baseline">
+            <span class="text-white/45 text-sm font-light">Ипотека на 67 м² для сравнения</span>
+            <span class="text-xl text-[#e07a7a]" id="case-mortgage">37 723 824 ₽</span>
+          </div>
+          <div class="border-t-2 border-[#5EC8C6] pt-5 mt-2 flex justify-between items-end">
+            <span class="text-[11px] tracking-[.2em] uppercase text-[#5EC8C6]">Экономия семьи</span>
+            <span class="text-3xl font-light text-[#5EC8C6]" id="case-saving">33 536 324 ₽</span>
+          </div>
+          <p class="text-xs text-white/40 mt-4 leading-relaxed">
+            При смете реконструкции 9,8 млн ₽ итог на семью — 4 187 500 ₽ (62 500 ₽/м²), как в общем калькуляторе. При доходе 50–70 тыс. ₽ одному кредит на пай 67 м² не одобрят (нужно ≈ 129 тыс. ₽/мес): подойдёт созаёмщик / семья 100–140 тыс. ₽, блок 40–50 м², продажа старого жилья или льготная программа (ВТБ 2% для семей, Сбербанк 14,9% на строительство дома).
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- B2B ОТЕЛИ -->
+<section id="b2b" class="scroll-mt-20 bg-[#0E1114] border-t border-white/10">
+  <div class="max-w-[1400px] mx-auto px-6 md:px-10 py-20 md:py-28 grid md:grid-cols-12 gap-10 items-center">
+    <div class="md:col-span-6 reveal">
+      <div class="eyebrow mb-4">B2B · Отели, сети и турбазы</div>
+      <h2 class="h-section mb-6">Расширение номерного фонда без стройки и вложений</h2>
+      <p class="body-muted text-base font-light leading-relaxed mb-8 max-w-xl">
+        Мы помогаем загородным отелям и турбазам расширять номерной фонд без стройки и вложений. D.A.O. ставит на их территории свои модули класса люкс и передаёт в аренду, а отель принимает гостей и обслуживает номера. Прибыль от загрузки делим пропорционально — вы получаете новые места и доход, мы окупаем модули, гости получают комфорт уровня люкс.
+      </p>
+      <a href="#register" class="inline-block bg-[#5EC8C6] hover:bg-[#48b3b1] text-[#0E1114] text-[12px] tracking-[.16em] uppercase font-semibold px-7 py-4 rounded-full transition">
+        Обсудить модули
+      </a>
+    </div>
+    <div class="md:col-span-6 reveal">
+      <img src="https://images.unsplash.com/photo-1566073771259-6a8506099945?q=80&w=1600&auto=format&fit=crop"
+           alt="Загородный отель" class="w-full h-[52vh] object-cover">
+    </div>
+  </div>
+</section>
+
+<!-- РЕГИСТРАЦИЯ -->
+<section id="register" class="scroll-mt-20 py-24 md:py-32 bg-[#F2F0EA] text-[#0E1114] dark-section">
+  <div class="max-w-2xl mx-auto px-6 text-center">
+    <div class="eyebrow mb-4 reveal">Запросить расчёт</div>
+    <h2 class="h-section mb-8 reveal">Покажем смету под ваш случай</h2>
+    <form class="text-left reveal" onsubmit="event.preventDefault();alert('Заявка отправлена! Оператор D.A.O. свяжется с вами.');this.reset()">
+      <div class="grid sm:grid-cols-2 gap-6 mb-6">
+        <input required placeholder="Имя" class="w-full bg-transparent border-b border-[#0E1114]/25 focus:border-[#0E1114] outline-none py-3 text-sm transition">
+        <input required type="tel" placeholder="Телефон" class="w-full bg-transparent border-b border-[#0E1114]/25 focus:border-[#0E1114] outline-none py-3 text-sm transition">
+      </div>
+      <input placeholder="Интересует площадь (например, 67 м²)" class="w-full bg-transparent border-b border-[#0E1114]/25 focus:border-[#0E1114] outline-none py-3 text-sm mb-8 transition">
+      <button type="submit" class="w-full sm:w-auto bg-[#0E1114] text-[#F2F0EA] text-[12px] tracking-[.16em] uppercase font-semibold px-8 py-4 rounded-full hover:bg-[#5EC8C6] hover:text-[#0E1114] transition">
+        Отправить заявку
+      </button>
+    </form>
+  </div>
+</section>
+
+<!-- ПОДВАЛ -->
+<footer class="text-sm">
+  <div class="bg-[#1c2226] py-14 px-6 md:px-10 text-white/65">
+    <div class="max-w-[1400px] mx-auto grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-8">
+      <ul class="space-y-2.5 text-xs">
+        <li><a href="#operator" class="hover:text-[#5EC8C6]">Разработчики</a></li>
+        <li><a href="#zhsk" class="hover:text-[#5EC8C6]">Дома и форматы</a></li>
+        <li><a href="#situation" class="hover:text-[#5EC8C6]">Процесс</a></li>
+        <li><a href="#need" class="hover:text-[#5EC8C6]">Преимущества</a></li>
+      </ul>
+      <ul class="space-y-2.5 text-xs">
+        <li><a href="#b2b" class="hover:text-[#5EC8C6]">Отношения с инвесторами</a></li>
+        <li><a href="#b2b" class="hover:text-[#5EC8C6]">Отели и турбазы</a></li>
+        <li><a href="#b2b" class="hover:text-[#5EC8C6]">Модули люкс в аренду</a></li>
+        <li><a href="#math" class="hover:text-[#5EC8C6]">Передовое производство</a></li>
+      </ul>
+      <ul class="space-y-2.5 text-xs">
+        <li><a href="#top" class="hover:text-[#5EC8C6]">О нас</a></li>
+        <li><a href="#math" class="hover:text-[#5EC8C6]">Часто задаваемые вопросы</a></li>
+        <li><button type="button" onclick="toggleChat()" class="hover:text-[#5EC8C6] text-left">DAO Chat</button></li>
+        <li><a href="#math" class="hover:text-[#5EC8C6]">Портфолио проектов</a></li>
+      </ul>
+      <ul class="space-y-2.5 text-xs">
+        <li><span class="text-white font-medium">D.A.O. Pro™</span></li>
+        <li><span class="text-white font-medium">D.A.O. IQ™</span></li>
+        <li><a href="https://t.me/+DLvSreAlJwg0ZmYy" target="_blank" rel="noopener" class="hover:text-[#5EC8C6]">Telegram-канал</a></li>
+        <li><a href="https://max.ru/join/t0_N2gD83t9apqVcSvChb_GY11Uzo1XS82BNSJ9o8ow" target="_blank" rel="noopener" class="hover:text-[#5EC8C6]">Контакты / MAX</a></li>
+      </ul>
+      <div class="flex md:justify-end items-start gap-5 text-white/50">
+        <a href="https://t.me/+DLvSreAlJwg0ZmYy" target="_blank" rel="noopener" class="hover:text-[#5EC8C6]">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+        </a>
+        <a href="https://max.ru/join/t0_N2gD83t9apqVcSvChb_GY11Uzo1XS82BNSJ9o8ow" target="_blank" rel="noopener" class="hover:text-[#5EC8C6] text-xs font-semibold border border-current rounded px-1.5 py-0.5">MAX</a>
+        <a href="https://wa.me/" target="_blank" rel="noopener" class="hover:text-[#5EC8C6]">
+          <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <div class="relative min-h-[420px] flex flex-col justify-between px-6 md:px-10 pt-16 pb-16"
+       style="background:linear-gradient(180deg,rgba(14,17,20,.7) 0%,rgba(6,10,14,.92) 100%),url('https://images.unsplash.com/photo-1518837695005-2083093ee35b?q=80&w=2000&auto=format&fit=crop') center/cover no-repeat">
+    <div class="flex flex-col items-center justify-center my-auto select-none">
+      <div class="flex items-center gap-5 md:gap-7">
+        <svg class="w-16 h-20 md:w-24 md:h-28 text-white" viewBox="0 0 96 100" fill="none">
+          <rect x="10" y="38" width="22" height="52" fill="currentColor"/>
+          <rect x="32" y="24" width="26" height="66" fill="currentColor"/>
+          <rect x="39" y="14" width="12" height="10" fill="currentColor"/>
+          <rect x="44" y="4" width="2" height="10" fill="currentColor"/>
+          <rect x="58" y="46" width="20" height="44" fill="currentColor"/>
+          <rect x="4" y="90" width="80" height="4" fill="currentColor"/>
+          <g fill="#0E1114">
+            <rect x="14" y="44" width="4" height="4"/><rect x="22" y="44" width="4" height="4"/>
+            <rect x="14" y="52" width="4" height="4"/><rect x="22" y="52" width="4" height="4"/>
+            <rect x="14" y="60" width="4" height="4"/><rect x="22" y="60" width="4" height="4"/>
+            <rect x="14" y="68" width="4" height="4"/><rect x="22" y="68" width="4" height="4"/>
+            <rect x="14" y="76" width="4" height="4"/><rect x="22" y="76" width="4" height="4"/>
+            <rect x="37" y="20" width="4" height="4"/><rect x="47" y="20" width="4" height="4"/>
+            <rect x="37" y="29" width="4" height="4"/><rect x="47" y="29" width="4" height="4"/>
+            <rect x="37" y="37" width="4" height="4"/><rect x="47" y="37" width="4" height="4"/>
+            <rect x="37" y="45" width="4" height="4"/><rect x="47" y="45" width="4" height="4"/>
+            <rect x="37" y="53" width="4" height="4"/><rect x="47" y="53" width="4" height="4"/>
+            <rect x="37" y="61" width="4" height="4"/><rect x="47" y="61" width="4" height="4"/>
+            <rect x="37" y="69" width="4" height="4"/><rect x="47" y="69" width="4" height="4"/>
+            <rect x="37" y="77" width="4" height="4"/><rect x="47" y="77" width="4" height="4"/>
+            <rect x="63" y="52" width="4" height="4"/><rect x="70" y="52" width="4" height="4"/>
+            <rect x="63" y="60" width="4" height="4"/><rect x="70" y="60" width="4" height="4"/>
+            <rect x="63" y="68" width="4" height="4"/><rect x="70" y="68" width="4" height="4"/>
+            <rect x="63" y="76" width="4" height="4"/><rect x="70" y="76" width="4" height="4"/>
+          </g>
+        </svg>
+        <span class="text-6xl md:text-8xl font-semibold tracking-tight text-white leading-none">DAO</span>
+      </div>
+      <div class="text-xs md:text-base text-white/70 tracking-wide mt-3 font-light">
+        Development · Architectura · Operator
+      </div>
+    </div>
+
+    <div class="max-w-[1400px] mx-auto w-full flex flex-col sm:flex-row justify-between items-center gap-3 text-[11px] text-white/65 border-t border-white/10 pt-5">
+      <div class="flex flex-wrap items-center gap-5">
+        <span class="text-[#5EC8C6] font-medium">D.A.O.pro ©2026 — All rights reserved.</span>
+        <a href="/privacy.html" class="hover:text-[#5EC8C6]">Политика конфиденциальности</a>
+        <a href="/terms.html" class="hover:text-[#5EC8C6]">Условия использования</a>
+      </div>
+      <div>Сайт D.A.O.</div>
+    </div>
+  </div>
+</footer>
+
+<!-- DAO CHAT -->
+<div class="fixed bottom-5 left-5 z-[90] flex flex-col items-start gap-3">
+  <div id="chat-window" class="hidden fixed bottom-24 left-5 w-[310px] max-w-[calc(100vw-2.5rem)] h-[420px] bg-[#0b1f29] rounded-2xl shadow-2xl flex-col overflow-hidden border border-[#33e6ff]/30" style="z-index:9999">
+    <div class="bg-[#081821] px-3.5 py-3 flex items-center gap-3 border-b border-[#33e6ff]/25">
+      <div class="w-9 h-9 rounded-xl dao-neon flex items-center justify-center overflow-hidden">
+        <svg viewBox="0 0 100 100" class="w-full h-full dao-svg-glow">
+          <rect width="100" height="100" fill="#052f3f"/>
+          <path d="M32 34c0-8 8-14 18-14s18 6 18 14v8c0 5-3 9-7 11l3 12-14 10-14-10 3-12c-4-2-7-6-7-11v-8z" fill="rgba(0,206,255,0.08)" stroke="#6cf0ff" stroke-width="2.2"/>
+          <path d="M16 78c2-11 12-17 26-17l8 9 8-9c14 0 24 6 26 17" fill="rgba(0,206,255,0.08)" stroke="#6cf0ff" stroke-width="2.2"/>
+          <path d="M46 62l4 18 4-18-4-4z" fill="#0a2733" stroke="#ff4d6d" stroke-width="1.4"/>
+        </svg>
+      </div>
+      <div class="leading-tight">
+        <div class="text-white font-semibold text-xs">DAO Chat</div>
+        <div class="text-[#5EC8C6] text-[10px]">онлайн</div>
+      </div>
+      <button type="button" onclick="toggleChat()" class="ml-auto text-gray-400 hover:text-white text-xl leading-none">&times;</button>
+    </div>
+
+    <div id="chat-messages" class="flex-1 p-3 overflow-y-auto flex flex-col gap-2 text-sm">
+      <div class="bg-[#12303d] text-gray-100 p-3 rounded-xl rounded-tl-none self-start max-w-[88%] text-xs leading-relaxed">
+        Приветствую! Я оператор <b>DAO Chat</b>. На 67 м² цена в ЖСК — <b class="text-[#5EC8C6]">4 187 500 ₽</b>. Пай вносится напрямую или через банк.
+      </div>
+    </div>
+
+    <div class="px-3 pb-2 flex flex-wrap gap-1.5">
+      <button type="button" onclick="quickMsg('Рассчитать 67 м²')" class="text-[10px] bg-white/5 hover:bg-[#5EC8C6] hover:text-black text-[#9aefff] px-2.5 py-1 rounded-full border border-[#33e6ff]/20">67 м²</button>
+      <button type="button" onclick="quickMsg('Хочу смету реконструкции')" class="text-[10px] bg-white/5 hover:bg-[#5EC8C6] hover:text-black text-[#9aefff] px-2.5 py-1 rounded-full border border-[#33e6ff]/20">Смета</button>
+      <button type="button" onclick="quickMsg('Это законно?')" class="text-[10px] bg-white/5 hover:bg-[#5EC8C6] hover:text-black text-[#9aefff] px-2.5 py-1 rounded-full border border-[#33e6ff]/20">Законно?</button>
+    </div>
+
+    <div class="p-2 bg-[#081821] flex items-center gap-2 border-t border-[#33e6ff]/25">
+      <input id="chat-input" type="text" placeholder="Написать сообщение..." class="flex-1 bg-[#12303d] text-white text-xs rounded-full px-3.5 py-2 focus:outline-none">
+      <button type="button" onclick="sendMsg()" class="w-8 h-8 rounded-full bg-[#5EC8C6] text-black flex items-center justify-center font-bold text-xs">➤</button>
+    </div>
+  </div>
+
+  <button type="button" onclick="toggleChat()" class="dao-neon w-[76px] h-[84px] rounded-2xl flex flex-col items-center justify-between pt-1 pb-1.5 px-1" title="Открыть DAO Chat">
+    <svg viewBox="0 0 120 105" class="w-full h-[58px] dao-svg-glow">
+      <path d="M40 36c0-11 9-19 20-19s20 8 20 19v10c0 6-3.5 11-8 13.5V62l-12 9-12-9v-2.5C43.5 57 40 52 40 46V36z"
+            fill="rgba(0,206,255,0.08)" stroke="#6cf0ff" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M36 39c-2.5 2-2.5 8 1 10.5M84 39c2.5 2 2.5 8-1 10.5" fill="none" stroke="#6cf0ff" stroke-width="1.8"/>
+      <path d="M50 62l10 8 10-8" fill="none" stroke="#6cf0ff" stroke-width="1.8"/>
+      <path d="M12 100c3-18 16-27 34-27l4 4 4-4c18 0 31 9 34 27H12z"
+            fill="rgba(0,206,255,0.08)" stroke="#6cf0ff" stroke-width="2.3" stroke-linejoin="round"/>
+      <path d="M46 73l8 10 8-10" fill="none" stroke="#6cf0ff" stroke-width="1.8"/>
+      <path d="M57 75l3 5 3-5-3-3-3 3z" fill="#0a2733" stroke="#ff4d6d" stroke-width="1.6"/>
+      <path d="M58.5 80l1.5 14 1.5-14" fill="none" stroke="#ff4d6d" stroke-width="1.8"/>
+    </svg>
+    <span class="text-[9px] font-bold tracking-wide text-[#9aefff] leading-none">DAO Chat</span>
+  </button>
+</div>
+
+<!-- МЕССЕНДЖЕРЫ -->
+<div class="fixed bottom-5 right-5 z-[90] flex flex-col items-center gap-2.5">
+  <a href="https://wa.me/" target="_blank" rel="noopener" class="w-10 h-10 rounded-full bg-[#25D366] flex items-center justify-center shadow-lg hover:scale-105 transition" title="WhatsApp">
+    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
+  </a>
+  <a href="https://t.me/+DLvSreAlJwg0ZmYy" target="_blank" rel="noopener" class="w-10 h-10 rounded-full bg-[#229ED9] flex items-center justify-center shadow-lg hover:scale-105 transition" title="Telegram">
+    <svg class="w-5 h-5 text-white" fill="currentColor" viewBox="0 0 24 24"><path d="M11.944 0A12 12 0 0 0 0 12a12 12 0 0 0 12 12 12 12 0 0 0 12-12A12 12 0 0 0 12 0a12 12 0 0 0-.056 0zm4.962 7.224c.1-.002.321.023.465.14a.506.506 0 0 1 .171.325c.016.093.036.306.02.472-.18 1.898-.962 6.502-1.36 8.627-.168.9-.499 1.201-.82 1.23-.696.065-1.225-.46-1.9-.902-1.056-.693-1.653-1.124-2.678-1.8-1.185-.78-.417-1.21.258-1.91.177-.184 3.247-2.977 3.307-3.23.007-.032.014-.15-.056-.212s-.174-.041-.249-.024c-.106.024-1.793 1.14-5.061 3.345-.48.33-.913.49-1.302.48-.428-.008-1.252-.241-1.865-.44-.752-.245-1.349-.374-1.297-.789.027-.216.325-.437.893-.663 3.498-1.524 5.83-2.529 6.998-3.014 3.332-1.386 4.025-1.627 4.476-1.635z"/></svg>
+  </a>
+  <a href="https://max.ru/join/t0_N2gD83t9apqVcSvChb_GY11Uzo1XS82BNSJ9o8ow" target="_blank" rel="noopener" class="w-10 h-10 rounded-lg flex items-center justify-center shadow-lg hover:scale-105 transition overflow-hidden" title="MAX">
+    <svg viewBox="0 0 100 100" class="w-full h-full">
+      <defs>
+        <linearGradient id="maxGrad" x1="0%" y1="15%" x2="100%" y2="85%">
+          <stop offset="0%" stop-color="#2545F5"/><stop offset="50%" stop-color="#1E9BF5"/><stop offset="100%" stop-color="#9B4CEB"/>
+        </linearGradient>
+      </defs>
+      <rect x="4" y="4" width="92" height="92" rx="28" fill="url(#maxGrad)"/>
+      <path d="M47 24 C63 24 75 36 75 51 C75 65 64 76 49 76 C43 76 38 74 34 71 L21 78 L25 66 C21 61 19 56 19 50 C19 36 31 24 47 24 Z"
+            fill="none" stroke="#FFFFFF" stroke-width="14" stroke-linejoin="round"/>
+      <circle cx="47" cy="51" r="14" fill="none" stroke="#8C8C8C" stroke-width="3" opacity="0.55"/>
+    </svg>
+  </a>
+</div>
+
+<!-- СТРЕЛКА НАВЕРХ -->
+<button id="to-top" type="button" onclick="scrollToTop()"
+        class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-10 h-10 rounded-full bg-[#0E1114]/90 border border-white/20 text-white/80 hover:border-[#5EC8C6] hover:text-[#5EC8C6] backdrop-blur-md flex items-center justify-center transition-all duration-300 opacity-0 pointer-events-none"
+        title="Наверх">
+  <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+    <path stroke-linecap="round" stroke-linejoin="round" d="M5 15l7-7 7 7"/>
+  </svg>
+</button>
+
+<!-- БАННЕР COOKIES -->
+<div id="cookie-banner" role="status" aria-live="polite">
+  <div class="flex items-start gap-2">
+    <div class="flex-1">
+      Мы используем cookie для работы сайта. Продолжая просмотр, вы соглашаетесь с
+      <a href="/privacy.html" target="_blank" class="text-[#5EC8C6] underline">политикой конфиденциальности</a>.
+    </div>
+    <button type="button" onclick="closeCookies()" aria-label="Закрыть" class="text-white/50 hover:text-white text-base leading-none px-1">&times;</button>
+  </div>
+  <div class="mt-2.5 flex justify-end">
+    <button type="button" onclick="closeCookies()" class="bg-[#5EC8C6] text-[#0E1114] text-[11px] font-semibold px-3.5 py-1 rounded-md hover:bg-[#48b3b1] transition">Ок</button>
+  </div>
+</div>
+
+<script>
+// Заставка
+setTimeout(function(){
+  var s = document.getElementById('splash');
+  if(!s) return;
+  s.classList.add('slide-left');
+  setTimeout(function(){ s.style.display = 'none'; }, 1000);
+}, 1500);
+
+// Шапка
+window.addEventListener('scroll', function(){
+  var h = document.getElementById('header');
+  if(!h) return;
+  if(window.scrollY > 40){
+    h.classList.add('bg-[#0E1114]/90','backdrop-blur-md','border-b','border-white/10');
+  } else {
+    h.classList.remove('bg-[#0E1114]/90','backdrop-blur-md','border-b','border-white/10');
+  }
+});
+
+// Плавный скролл
+document.addEventListener('click', function(e){
+  var a = e.target.closest('a[href^="#"]');
+  if(!a) return;
+  var id = a.getAttribute('href').slice(1);
+  var el = document.getElementById(id);
+  if(el){
+    e.preventDefault();
+    el.scrollIntoView({behavior:'smooth', block:'start'});
+  }
+});
+
+// Слайдер
+var sl = document.getElementById('slider-input');
+sl.addEventListener('input', function(){
+  var v = Number(sl.value);
+  document.getElementById('before-layer').style.clipPath = 'inset(0 '+(100-v)+'% 0 0)';
+  document.getElementById('slider-line').style.left = v+'%';
+});
+
+function loadImg(e, type){
+  var f = e.target.files && e.target.files[0];
+  if(!f) return;
+  var r = new FileReader();
+  r.onload = function(ev){
+    if(type==='before') document.getElementById('before-img').src = ev.target.result;
+    if(type==='after') document.getElementById('after-img').src = ev.target.result;
+  };
+  r.readAsDataURL(f);
+}
+
+// Расчёт
+function fmt(n){ return Math.round(n).toLocaleString('ru-RU') + ' ₽'; }
+function annuityFactor(){
+  var r = 0.18 / 12, n = 240;
+  return (r * Math.pow(1+r,n)) / (Math.pow(1+r,n) - 1);
+}
+function mortgage(area){
+  var price = area * 178000;
+  var down = price * 0.2;
+  var loan = price * 0.8;
+  var factor = annuityFactor();
+  var monthly = loan * factor;
+  var totalBank = monthly * 240;
+  return { down: down, loan: loan, monthly: monthly, total: down + totalBank, over: totalBank - loan };
+}
+
+function calcZhsk(){
+  var a = Number(document.getElementById('area-calc').value);
+  document.getElementById('area-display').textContent = a;
+
+  var m = mortgage(a);
+  var price = a * 62500;
+  var factor = annuityFactor();
+  var bankMonthly = price * factor;
+  var bankIncome = bankMonthly * 2;
+  var savings = m.total - price;
+
+  document.getElementById('jksh-total').textContent = fmt(price);
+  document.getElementById('jksh-bank-monthly').textContent = fmt(bankMonthly) + '/мес';
+  document.getElementById('jksh-bank-income').textContent = '≈ ' + fmt(bankIncome) + '/мес';
+  document.getElementById('savings-total').textContent = fmt(savings);
+  document.getElementById('savings-percent').textContent =
+    'В ' + (m.total / price).toFixed(1).replace('.', ',') + ' раза дешевле ипотеки';
+}
+document.getElementById('area-calc').addEventListener('input', calcZhsk);
+calcZhsk();
+
+function calcCase(){
+  var rec = Number(document.getElementById('recon-calc').value) * 1000000;
+  var totalPrice = 6950000 + rec;
+  var fam = totalPrice / 4;
+  var famM2 = fam / 67;
+  var famMonthly = fam * annuityFactor();
+  var famIncome = famMonthly * 2;
+  var m67 = mortgage(67).total;
+
+  document.getElementById('recon-display').textContent =
+    (rec / 1000000).toFixed(1).replace('.', ',') + ' млн ₽';
+  document.getElementById('recon-value').textContent = fmt(rec);
+  document.getElementById('case-budget').textContent = fmt(totalPrice);
+  document.getElementById('case-total').textContent = fmt(totalPrice);
+  document.getElementById('per-family').textContent = fmt(fam);
+  document.getElementById('family-per-m2').textContent = fmt(famM2) + '/м²';
+  document.getElementById('family-bank-monthly').textContent = fmt(famMonthly) + '/мес';
+  document.getElementById('family-bank-income').textContent = '≈ ' + fmt(famIncome) + '/мес';
+  document.getElementById('case-mortgage').textContent = fmt(m67);
+  document.getElementById('case-saving').textContent = fmt(m67 - fam);
+}
+document.getElementById('recon-calc').addEventListener('input', calcCase);
+calcCase();
+
+function switchMode(m){
+  document.getElementById('mode-zhsk').classList.toggle('hidden', m !== 'zhsk');
+  document.getElementById('mode-case').classList.toggle('hidden', m !== 'case');
+  document.getElementById('tab-zhsk').className = m === 'zhsk'
+    ? 'text-[#5EC8C6] border-b border-[#5EC8C6] pb-1'
+    : 'text-white/45 hover:text-white/80 pb-1 transition';
+  document.getElementById('tab-case').className = m === 'case'
+    ? 'text-[#5EC8C6] border-b border-[#5EC8C6] pb-1'
+    : 'text-white/45 hover:text-white/80 pb-1 transition';
+}
+
+// DAO Chat
+function toggleChat(){
+  var w = document.getElementById('chat-window');
+  if(w.classList.contains('hidden')){
+    w.classList.remove('hidden');
+    w.classList.add('flex');
+    document.getElementById('chat-input').focus();
+  } else {
+    w.classList.add('hidden');
+    w.classList.remove('flex');
+  }
+}
+function quickMsg(text){
+  document.getElementById('chat-input').value = text;
+  sendMsg();
+}
+function sendMsg(){
+  var inp = document.getElementById('chat-input');
+  var txt = inp.value.trim();
+  if(!txt) return;
+  var box = document.getElementById('chat-messages');
+  var u = document.createElement('div');
+  u.className = 'bg-[#2B5278] text-white p-3 rounded-xl rounded-tr-none self-end max-w-[85%] text-xs';
+  u.textContent = txt;
+  box.appendChild(u);
+  inp.value = '';
+  box.scrollTop = box.scrollHeight;
+  setTimeout(function(){
+    var b = document.createElement('div');
+    b.className = 'bg-[#12303d] text-gray-100 p-3 rounded-xl rounded-tl-none self-start max-w-[90%] text-xs leading-relaxed';
+    b.innerHTML = 'Сообщение принято на модерацию. Оператор ответит в чате.<br>'
+      + '<a href="https://t.me/+DLvSreAlJwg0ZmYy" target="_blank" class="text-[#5EC8C6] underline">Telegram</a> · '
+      + '<a href="https://max.ru/join/t0_N2gD83t9apqVcSvChb_GY11Uzo1XS82BNSJ9o8ow" target="_blank" class="text-[#5EC8C6] underline">MAX</a>';
+    box.appendChild(b);
+    box.scrollTop = box.scrollHeight;
+  }, 700);
+}
+document.getElementById('chat-input').addEventListener('keypress', function(e){
+  if(e.key === 'Enter') sendMsg();
+});
+
+// Наверх
+function scrollToTop(){ window.scrollTo({top:0, behavior:'smooth'}); }
+window.addEventListener('scroll', function(){
+  var btn = document.getElementById('to-top');
+  if(!btn) return;
+  if(window.scrollY > 420){
+    btn.classList.remove('opacity-0','pointer-events-none');
+    btn.classList.add('opacity-100','pointer-events-auto');
+  } else {
+    btn.classList.add('opacity-0','pointer-events-none');
+    btn.classList.remove('opacity-100','pointer-events-auto');
+  }
+});
+
+// Появление секций
+var io = new IntersectionObserver(function(entries){
+  entries.forEach(function(en){
+    if(en.isIntersecting){
+      en.target.classList.add('in');
+      io.unobserve(en.target);
+    }
+  });
+}, {threshold:.12});
+document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+// Cookie
+(function(){
+  var banner = document.getElementById('cookie-banner');
+  if(!banner) return;
+  var accepted = null;
+  try { accepted = localStorage.getItem('dao_cookie_ok'); } catch(e) {}
+  if(!accepted){
+    setTimeout(function(){ banner.classList.add('show'); }, 2700);
+  }
+  window.closeCookies = function(){
+    try { localStorage.setItem('dao_cookie_ok','1'); } catch(e) {}
+    banner.classList.remove('show');
+    banner.classList.add('hide');
+    setTimeout(function(){ banner.remove(); }, 450);
+  };
+})();
+</script>
+</body>
+</html>
